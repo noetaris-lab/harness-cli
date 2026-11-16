@@ -7,3 +7,8 @@ export class UsageError extends Error {
 export class ConfigError extends Error {
   override readonly name = 'ConfigError'
 }
+
+/** A REPL command failed (bad argument, unknown key, …). The REPL reports it and goes on. */
+export class CommandError extends Error {
+  override readonly name = 'CommandError'
+}

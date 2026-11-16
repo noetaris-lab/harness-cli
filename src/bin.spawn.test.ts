@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { existsSync } from 'node:fs'
-import { rm } from 'node:fs/promises'
+import { mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
+import { LocalFileTraceStore } from '@noetaris/harness-recorder'
+import { LocalFileSessionStore } from '@noetaris/harness-store'
 import { main } from './main.js'
+import * as sessions from './playback-sessions.js'
 import { fakeIo, fixture, runBin, tempDir, writeFiles } from './test-support.js'
 
 const NO_TEST_ENV = { V: undefined, A: undefined, FACTORY_LOG: undefined }
@@ -141,4 +144,49 @@ describe('the built bin', () => {
     expect(spawned.code).toBe(inProcess)
     expect(spawned.stdout).toBe(io.out())
   }, 10_000)
+})
+
+describe('the built bin: playback', () => {
+  /** Records the fork session into local-file stores in a temp dir with a config that reads them. */
+  async function recordedProject(): Promise<string> {
+    const dir = await tempDir()
+    await mkdir(join(dir, 'sessions'))
+    await sessions.forked({
+      sessionStore: new LocalFileSessionStore({ dir: join(dir, 'sessions') }),
+      traceStore: new LocalFileTraceStore({ dir: join(dir, 'traces') }),
+    })
+    return writeFiles(dir, {
+      'harness.config.mjs': [
+        `import { LocalFileSessionStore } from '@noetaris/harness-store'`,
+        `import { LocalFileTraceStore } from '@noetaris/harness-recorder'`,
+        `const here = (p) => new URL(p, import.meta.url).pathname`,
+        `export default { agentId: 'notes', sessionStore: new LocalFileSessionStore({ dir: here('./sessions') }), traceStore: new LocalFileTraceStore({ dir: here('./traces') }) }`,
+      ].join('\n'),
+    })
+  }
+
+  it('browses a session recorded by another process', async () => {
+    // arrange
+    const dir = await recordedProject()
+
+    // act
+    const { code, stdout, stderr } = await runBin(['playback', '--session', 's-42'], { cwd: dir, input: 'steps\nshow 2\n' })
+
+    // assert
+    expect(code, stderr).toBe(0)
+    expect(stdout).toMatch(/^ {5}3 {2}fan {17}interrupt .* {3}branches: a done, b paused$/m)
+    expect(stdout).toContain('interrupt  i-12  prompt: {"question":"approve?"}  answered: {"ok":true}')
+  }, 15_000)
+
+  it('exits 1 when a piped command failed', async () => {
+    // arrange
+    const dir = await recordedProject()
+
+    // act
+    const { code, stderr } = await runBin(['playback', '--session', 's-42'], { cwd: dir, input: 'bogus\n' })
+
+    // assert
+    expect(stderr).toContain('error: unknown command "bogus"')
+    expect(code).toBe(1)
+  }, 15_000)
 })

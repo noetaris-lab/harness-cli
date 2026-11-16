@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
+import { Readable } from 'node:stream'
 import type { Io } from './io.js'
 
 /** The `cli/` package root. */
@@ -15,13 +16,21 @@ export interface FakeIo extends Io {
   err(): string
 }
 
+export interface FakeIoOptions {
+  /** Lines fed to stdin, each followed by a newline. Default: none (stdin ends at once). */
+  readonly lines?: readonly string[]
+  readonly stdinIsTTY?: boolean
+}
+
 /** Captures output; `onWrite` sees every stdout write (to order it against other events). */
-export function fakeIo(cwd: string, onWrite?: (stream: 'stdout' | 'stderr') => void): FakeIo {
+export function fakeIo(cwd: string, onWrite?: (stream: 'stdout' | 'stderr') => void, options: FakeIoOptions = {}): FakeIo {
   let out = ''
   let err = ''
   return {
     cwd,
     isTTY: false,
+    stdin: Readable.from((options.lines ?? []).map((line) => `${line}\n`)),
+    stdinIsTTY: options.stdinIsTTY ?? false,
     stdout: (text) => { out += text; onWrite?.('stdout') },
     stderr: (text) => { err += text; onWrite?.('stderr') },
     out: () => out,
@@ -58,10 +67,10 @@ export interface BinResult {
   readonly stderr: string
 }
 
-/** Runs the built `dist/bin.js`; kills it after `timeoutMs`. Env keys set to undefined are removed. */
+/** Runs the built `dist/bin.js` with `input` on stdin; kills it after `timeoutMs`. Env keys set to undefined are removed. */
 export function runBin(
   args: readonly string[],
-  options: { cwd: string; env?: Record<string, string | undefined>; timeoutMs?: number },
+  options: { cwd: string; env?: Record<string, string | undefined>; timeoutMs?: number; input?: string },
 ): Promise<BinResult> {
   const env: Record<string, string> = {}
   for (const [k, v] of Object.entries({ ...process.env, ...options.env })) if (v !== undefined) env[k] = v
@@ -71,6 +80,7 @@ export function runBin(
     let stderr = ''
     child.stdout.on('data', (d: Buffer) => { stdout += d.toString() })
     child.stderr.on('data', (d: Buffer) => { stderr += d.toString() })
+    child.stdin.end(options.input ?? '')
     const timer = setTimeout(() => child.kill('SIGKILL'), options.timeoutMs ?? 8000)
     child.on('error', reject)
     child.on('close', (code) => { clearTimeout(timer); resolve({ code, stdout, stderr }) })
