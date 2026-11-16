@@ -1,0 +1,51 @@
+{
+  "name": "@noetaris/harness-cli",
+  "version": "0.0.0",
+  "description": "Command-line debugger and playback viewer for @noetaris/harness agents",
+  "type": "module",
+  "bin": {
+    "harness": "./dist/bin.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "tsx": "^4.23.15"
+  },
+  "peerDependencies": {
+    "@noetaris/harness": ">=0.13.0",
+    "@noetaris/harness-recorder": ">=0.1.1"
+  },
+  "devDependencies": {
+    "@noetaris/harness": "link:../core",
+    "@noetaris/harness-recorder": "link:../recorder",
+    "@noetaris/harness-store": "link:../store",
+    "@types/node": "^25.9.9",
+    "tsup": "^8.5.1",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  }
+}
