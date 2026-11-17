@@ -1,8 +1,16 @@
 {
   "name": "@noetaris/harness-cli",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Command-line debugger and playback viewer for @noetaris/harness agents",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/noetaris-lab/harness-cli.git"
+  },
+  "homepage": "https://github.com/noetaris-lab/harness-cli#readme",
+  "bugs": {
+    "url": "https://github.com/noetaris-lab/harness-cli/issues"
+  },
   "bin": {
     "harness": "./dist/bin.js"
   },
@@ -21,7 +29,9 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepublishOnly": "pnpm build && pnpm test",
+    "publish:npm": "pnpm publish --access public --no-git-checks"
   },
   "files": [
     "dist"
