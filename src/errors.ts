@@ -12,3 +12,8 @@ export class ConfigError extends Error {
 export class CommandError extends Error {
   override readonly name = 'CommandError'
 }
+
+/** A REPL command found the session unusable: reported like a command error, then the REPL ends. Exit code 1. */
+export class FatalError extends Error {
+  override readonly name = 'FatalError'
+}

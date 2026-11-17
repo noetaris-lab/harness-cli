@@ -20,6 +20,8 @@ export interface FakeIoOptions {
   /** Lines fed to stdin, each followed by a newline. Default: none (stdin ends at once). */
   readonly lines?: readonly string[]
   readonly stdinIsTTY?: boolean
+  /** A stdin stream to use instead of `lines` (e.g. a PassThrough the test keeps open). */
+  readonly stdin?: NodeJS.ReadableStream
 }
 
 /** Captures output; `onWrite` sees every stdout write (to order it against other events). */
@@ -29,7 +31,7 @@ export function fakeIo(cwd: string, onWrite?: (stream: 'stdout' | 'stderr') => v
   return {
     cwd,
     isTTY: false,
-    stdin: Readable.from((options.lines ?? []).map((line) => `${line}\n`)),
+    stdin: options.stdin ?? Readable.from((options.lines ?? []).map((line) => `${line}\n`)),
     stdinIsTTY: options.stdinIsTTY ?? false,
     stdout: (text) => { out += text; onWrite?.('stdout') },
     stderr: (text) => { err += text; onWrite?.('stderr') },

@@ -7,7 +7,6 @@ import { cliRoot, fakeIo, fixture } from './test-support.js'
 describe('command line', () => {
   it.each([
     ['an unknown command', ['frobnicate'], 'frobnicate'],
-    ['a command not available yet', ['debug'], 'debug'],
     ['an unknown flag', ['inspect', '--nope'], '--nope'],
   ])('exits 2 with usage on %s', async (_label, argv, named) => {
     // arrange
